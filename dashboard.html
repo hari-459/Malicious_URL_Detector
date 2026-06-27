@@ -1,0 +1,158 @@
+  import React, { useState } from "react";
+  import API from "../api"; 
+
+  function Dashboard() {
+    const [url, setUrl] = useState("");
+    const [result, setResult] = useState("");
+    const [pcapFile, setPcapFile] = useState(null);
+    const [pcapResult, setPcapResult] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    // 🔍 URL Detection
+    const handleUrlCheck = async () => {
+      if (!url) return alert("Enter a URL");
+
+      try {
+        setLoading(true);
+
+        const res = await API.post("/auth/check-url", {
+          url: url,
+        });
+
+        setResult(res.data.label || JSON.stringify(res.data));
+      } catch (err) {
+        console.error(err);
+        setResult(err.response?.data?.msg || "Error detecting URL");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // 📂 PCAP Upload
+    const handlePcapUpload = async () => {
+      if (!pcapFile) return alert("Select a file");
+
+      const formData = new FormData();
+      formData.append("file", pcapFile);
+
+      try {
+        setLoading(true);
+
+        const res = await API.post("/auth/analyze-pcap", formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        });
+
+        setPcapResult(JSON.stringify(res.data));
+      } catch (err) {
+        console.error(err);
+        setPcapResult(err.response?.data?.msg || "Error processing PCAP");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    return (
+      <div style={container}>
+        <h1 style={title}>🔐 URL Shield Dashboard</h1>
+
+        {/* 🔍 URL Detection */}
+        <div style={card}>
+          <h2>🔍 URL Detection</h2>
+
+          <input
+            type="text"
+            placeholder="Enter URL"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            style={input}
+          />
+
+          <button onClick={handleUrlCheck} style={button}>
+            {loading ? "Checking..." : "Check URL"}
+          </button>
+
+          {result && (
+            <p style={resultStyle}>
+              Result: <b>{result}</b>
+            </p>
+          )}
+        </div>
+
+        {/* 📂 PCAP Upload */}
+        <div style={card}>
+          <h2>📂 PCAP File Detection</h2>
+
+          <input
+            type="file"
+            onChange={(e) => setPcapFile(e.target.files[0])}
+            style={{ marginBottom: "10px" }}
+          />
+
+          <button onClick={handlePcapUpload} style={button}>
+            {loading ? "Processing..." : "Upload & Analyze"}
+          </button>
+
+          {pcapResult && (
+            <p style={resultStyle}>
+              Result: <b>{pcapResult}</b>
+            </p>
+          )}
+        </div>
+
+        {/* 📊 Info */}
+        <div style={card}>
+          <h2>📊 System Info</h2>
+          <p>Model: Random Forest</p>
+          <p>Attack Type: Label Flipping</p>
+          <p>Status: Active</p>
+        </div>
+      </div>
+    );
+  }
+
+  /* 🎨 STYLES (MOBILE FRIENDLY) */
+
+  const container = {
+    padding: "15px",
+    fontFamily: "Arial",
+    maxWidth: "100%",
+  };
+
+  const title = {
+    textAlign: "center",
+    fontSize: "22px",
+  };
+
+  const card = {
+    border: "1px solid #ccc",
+    padding: "15px",
+    margin: "15px 0",
+    borderRadius: "10px",
+    width: "100%",
+    boxSizing: "border-box",
+  };
+
+  const input = {
+    padding: "10px",
+    width: "100%",
+    marginBottom: "10px",
+    borderRadius: "5px",
+    border: "1px solid #ccc",
+  };
+
+  const button = {
+    padding: "10px",
+    width: "100%",
+    backgroundColor: "#007bff",
+    color: "#fff",
+    border: "none",
+    borderRadius: "5px",
+  };
+
+  const resultStyle = {
+    marginTop: "10px",
+  };
+
+  export default Dashboard;

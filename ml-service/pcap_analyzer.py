@@ -3,7 +3,7 @@ import re
 from collections import Counter
 
 
-# ── Payload signatures ──────────────────────────────────────────────
+# Payload signatures
 ATTACK_SIGNATURES = {
     "SQL Injection": [
         rb"union[\s+]select", rb"select[\s\S]{0,50}from",
@@ -30,7 +30,7 @@ ATTACK_SIGNATURES = {
         rb"wget\s+http", rb"curl\s+-[a-z ]*http",
         rb"base64_decode", rb"meterpreter", rb"msf",
     ],
-    "DDoS / Flood": [],   # heuristic-only
+    "DDoS / Flood": [], 
 }
 
 # Known C2 / backdoor ports
@@ -91,7 +91,7 @@ def analyze_pcap(filepath: str) -> dict:
                         findings.append(_finding("Malware C2 Traffic",
                             f"Suspicious DNS query: {qname[:60]}", src_ip, dst_ip, 75))
 
-    # ── Payload pattern matching ────────────────────────────────────
+    # Payload pattern matching
     for src, dst, payload in payloads:
         for attack, patterns in ATTACK_SIGNATURES.items():
             if not patterns:
@@ -103,7 +103,7 @@ def analyze_pcap(filepath: str) -> dict:
                         src, dst, 90))
                     break
 
-    # ── DDoS / flood heuristics ─────────────────────────────────────
+    # DDoS / flood heuristics
     if total_pkts > 0:
         top_src = src_counter.most_common(1)[0] if src_counter else (None, 0)
         if top_src[1] > max(total_pkts * 0.35, 40):
@@ -117,17 +117,17 @@ def analyze_pcap(filepath: str) -> dict:
             f"Port scan: {unique_dports} unique destination ports probed",
             "multiple", "multiple", 88))
 
-    # ── SYN flood detection ─────────────────────────────────────────
+    # SYN flood detection 
     syn_count = sum(
         1 for pkt in packets
-        if TCP in pkt and pkt[TCP].flags == 0x02  # SYN only
+        if TCP in pkt and pkt[TCP].flags == 0x02
     )
     if syn_count > max(total_pkts * 0.6, 50):
         findings.append(_finding("DDoS / Flood",
             f"SYN flood: {syn_count} pure SYN packets ({round(syn_count/total_pkts*100)}%)",
             "multiple", "multiple", 90))
 
-    # ── De-duplicate ────────────────────────────────────────────────
+    # 
     seen, unique = set(), []
     for f in findings:
         key = (f["attack"], f["src"], f["detail"][:30])

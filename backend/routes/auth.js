@@ -13,10 +13,6 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
 
 const ML_URL = "http://localhost:8000";
 
-/* ─────────────────────────────────────────────
-   AUTH ROUTES
-───────────────────────────────────────────── */
-
 // SIGN UP
 router.post("/signup", async (req, res) => {
   const { name, email, password } = req.body;
@@ -70,10 +66,6 @@ router.get("/me", authMiddleware, async (req, res) => {
   }
 });
 
-/* ─────────────────────────────────────────────
-   ML SERVICE PROXY ROUTES (all protected)
-───────────────────────────────────────────── */
-
 // URL CHECK
 router.post("/check-url", authMiddleware, async (req, res) => {
   const { url } = req.body;
@@ -98,7 +90,7 @@ router.post("/analyze-pcap", authMiddleware, upload.single("file"), async (req, 
     });
     const r = await axios.post(`${ML_URL}/analyze-pcap`, form, {
       headers : form.getHeaders(),
-      timeout : 60000,   // pcap can take longer
+      timeout : 60000,
     });
     res.json(r.data);
   } catch (err) {
